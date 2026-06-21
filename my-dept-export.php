@@ -144,6 +144,13 @@ function render_excel_export_page() {
                 </form>
             </div>
 
+            <!-- 氏名検索リンク -->
+            <div style="flex: 1 1 calc(50% - 10px); padding: 20px; border: 1px solid #ccc; background: #fff;">
+                <h2>注文内容の詳細確認・注文の修正・削除</h2>
+                <p>氏名で注文を調べる場合はWooCommerceの注文画面から検索できます。</p>
+                <a href="<?php echo admin_url('edit.php?post_type=shop_order'); ?>" class="button button-secondary">氏名検索はこちら</a>
+            </div>
+
             <!-- カテゴリ別 -->
             <div style="flex: 1 1 calc(50% - 10px); padding: 20px; border: 1px solid #ccc; background: #fff;">
                 <h2>商品カテゴリ別に出力</h2>
@@ -197,13 +204,6 @@ function render_excel_export_page() {
                     <?php wp_nonce_field('my_excel_export_nonce'); ?>
                     <?php submit_button('注文書用CSVをダウンロード', 'secondary'); ?>
                 </form>
-            </div>
-
-            <!-- 氏名検索リンク -->
-            <div style="flex: 1 1 calc(50% - 10px); padding: 20px; border: 1px solid #ccc; background: #fff;">
-                <h2>氏名で検索</h2>
-                <p>氏名で注文を調べる場合はWooCommerceの注文画面から検索できます。</p>
-                <a href="<?php echo admin_url('edit.php?post_type=shop_order'); ?>" class="button button-secondary">氏名検索はこちら</a>
             </div>
 
         </div>
