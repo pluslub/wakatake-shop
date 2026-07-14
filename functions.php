@@ -624,13 +624,15 @@ function display_unordered_departments_dashboard_widget() {
         "製造第2課 Ｆ１ライン",
         "製造第2課 Ｆ２ライン",
         "製造第2課 Ｆ３ライン",
-        "製造第2課 部品物流",
-        "製造第2課 ３物流",
+        "２SVライン",
         "製造第2課 樹脂組立",
         "製造第2課 ２ＡＸライン",
         "製造第2課 T熱交",
         "製造第2課 Ｓ２ライン",
         "製造第2課 ＦＣ・Ｆ８ライン",
+        "製造第2課 1物流",
+        "製造第2課 2物流",
+        "製造第2課 3物流",
         "製造第3課 井川クロス・ＯＤＭ",
         "製造第3課 井川樹脂加工",
         "製造第3課 井川Ｋ2・ストリーマライン",
@@ -672,14 +674,10 @@ function display_unordered_departments_dashboard_widget() {
         "組合専従 組合"
     );
 
-    // 今月（1日〜本日まで）の注文データをすべて取得
-    $start_of_month = date( 'Y-m-01 00:00:00' );
-    $end_of_month   = date( 'Y-m-d 23:59:59' );
-
+    // 過去すべての注文データを取得（一度でも購入したことがある部署を判定）
     $orders = wc_get_orders( array(
-        'limit'        => -1,
-        'status'       => array( 'wc-processing', 'wc-completed', 'wc-on-hold' ), // 対象とする注文ステータス
-        'date_created' => $start_of_month . '...' . $end_of_month,
+        'limit'  => -1,
+        'status' => array( 'wc-processing', 'wc-completed', 'wc-on-hold' ),
     ) );
 
     // 実際に注文があった部署名（_billing_company）を抽出
@@ -699,7 +697,7 @@ function display_unordered_departments_dashboard_widget() {
     echo '<div class="wc-unordered-deps-wrapper" style="max-height: 400px; overflow-y: auto;">';
     
     if ( ! empty( $unordered_departments ) ) {
-        echo '<p style="color: #d63638; font-weight: bold; margin-bottom: 10px;">⚠️ まだ今月の注文がない部署・担当（' . count( $unordered_departments ) . '）</p>';
+        echo '<p style="color: #d63638; font-weight: bold; margin-bottom: 10px;">⚠️ まだ注文がない部署・担当（' . count( $unordered_departments ) . '）</p>';
         echo '<ul style="list-style-type: disc; padding-left: 20px; margin-bottom: 20px;">';
         foreach ( $unordered_departments as $dept ) {
             echo '<li style="color: #d63638; font-size: 13px; margin-bottom: 4px;">' . esc_html( $dept ) . '</li>';
@@ -719,7 +717,7 @@ function display_unordered_departments_dashboard_widget() {
         }
         echo '</ul>';
     } else {
-        echo '<p style="font-size: 12px; color: #646970; margin-top: 5px;">今月はまだどの部署も注文していません。</p>';
+        echo '<p style="font-size: 12px; color: #646970; margin-top: 5px;">まだどの部署も注文していません。</p>';
     }
     echo '</details>';
     
