@@ -1,0 +1,136 @@
+/**
+ * 未注文部署（グループ）一覧 — ダッシュボード用ウィジェット
+ * 元: wakatake-shop/functions.php（2026-07-03）の 603〜724 行目。2026-12-15 に「製造第3課 1物流」を追加（58部署）。
+ *
+ * 貼り付け方（どちらか）:
+ *  - Code Snippets などのプラグイン: 新しいスニペットにこのファイルの中身を全部貼り、「管理画面のみで実行」で有効化
+ *  - 子テーマの functions.php: ファイルの一番最後に貼る（親テーマの functions.php に貼ると、テーマ更新でまた消える）
+ */
+// 1. ダッシュボードに専用のウィジェット（枠）を登録する
+add_action( 'wp_dashboard_setup', 'add_unordered_departments_dashboard_widget' );
+
+if ( ! function_exists( 'add_unordered_departments_dashboard_widget' ) ) {
+function add_unordered_departments_dashboard_widget() {
+    wp_add_dashboard_widget(
+        'wc_unordered_departments_widget',
+        '🛒 未注文部署（グループ）一覧',
+        'display_unordered_departments_dashboard_widget'
+    );
+}
+}
+
+// 2. ウィジェットの中身を表示する関数
+if ( ! function_exists( 'display_unordered_departments_dashboard_widget' ) ) {
+function display_unordered_departments_dashboard_widget() {
+    // --- 【設定】全部署マスターリスト（部署を増やすときはここに1行足す。注文時の「会社名」と一字一句同じに） ---
+    $master_departments = array(
+        "製造第1課 橋本 竜一",
+        "製造第1課 勝見 久美",
+        "製造第1課 木戸 靖典",
+        "製造第1課 左山 裕太",
+        "製造第1課 居垣 勝彦",
+        "製造第1課 斉藤 秋弥",
+        "製造第2課 Ｆ１ライン",
+        "製造第2課 Ｆ２ライン",
+        "製造第2課 Ｆ３ライン",
+        "２SVライン",
+        "製造第2課 樹脂組立",
+        "製造第2課 ２ＡＸライン",
+        "製造第2課 T熱交",
+        "製造第2課 Ｓ２ライン",
+        "製造第2課 ＦＣ・Ｆ８ライン",
+        "製造第2課 1物流",
+        "製造第2課 2物流",
+        "製造第2課 3物流",
+        "製造第3課 井川クロス・ＯＤＭ",
+        "製造第3課 井川樹脂加工",
+        "製造第3課 井川Ｋ2・ストリーマライン",
+        "製造第3課 信藤Ｆ６ライン加工 １Ｆ",
+        "製造第3課 信藤Ｆ６ライン組立 3F",
+        "製造第3課 信藤３ＣＸライン",
+        "製造第3課 信藤ＲＡ・ＰＡサービス",
+        "製造第3課 亀尾ＦＴライン",
+        "製造第3課 亀尾ＦＢライン",
+        "製造第3課 亀尾ＦＷライン",
+        "製造第3課 亀尾Ｆ７ライン",
+        "製造第3課 1物流",
+        "滋賀製造部 武田 泰樹",
+        "滋賀製造部 市村 裕章",
+        "滋賀製造部 木内 慎弥",
+        "品質管理部 德原 紗英 宇野 智久",
+        "物流本部 三木 勇太",
+        "サービス本部 高崎 竜河",
+        "滋賀製作所 澁谷 美沙子",
+        "ダイキン福祉サービス 梅景 佳則",
+        "生産技術部 松下 典正",
+        "生産技術部 村上 亮太",
+        "生産技術部 蛭子 奉紀",
+        "生産技術部 山本 大貴",
+        "グローバル事業推進部 生技センター 孔 碧エイ",
+        "SCM部 深畑 聡子",
+        "企画部 平田 将太郎",
+        "グローバル調達本部 幣 雄一朗",
+        "DKR 杉山 智美",
+        "DKP 寺尾 正人",
+        "モータグループ 兒玉 光平",
+        "小型RA商品グループ 山寺 哲史 神棒 圭太",
+        "住宅設備商品グループ 上別府 和熙 及川 学",
+        "住宅用空気商品グループ 米女 一",
+        "開発企画グループ 北川 和也",
+        "先行要素・基盤技術グループ 吾郷 祥太",
+        "デバイス技術グループ 岸田 匠人 恒岡 知生",
+        "圧縮機グループ 砂原 裕也",
+        "開発信頼性グループ 青森壮 佐野 久瑠美",
+        "組合専従 組合"
+    );
+
+    // 過去すべての注文データを取得（一度でも購入したことがある部署を判定）
+    $orders = wc_get_orders( array(
+        'limit'  => -1,
+        'status' => array( 'wc-processing', 'wc-completed', 'wc-on-hold' ),
+    ) );
+
+    // 実際に注文があった部署名（_billing_company）を抽出
+    $ordered_departments = array();
+    foreach ( $orders as $order ) {
+        $company_or_dept = $order->get_billing_company(); 
+        if ( ! empty( $company_or_dept ) ) {
+            $ordered_departments[] = trim( $company_or_dept );
+        }
+    }
+    $ordered_departments = array_unique( $ordered_departments );
+
+    // 全部署から注文済みを差し引いて「未注文」を割り出す
+    $unordered_departments = array_diff( $master_departments, $ordered_departments );
+
+    // --- 画面への出力 HTML ---
+    echo '<div class="wc-unordered-deps-wrapper" style="max-height: 400px; overflow-y: auto;">';
+    
+    if ( ! empty( $unordered_departments ) ) {
+        echo '<p style="color: #d63638; font-weight: bold; margin-bottom: 10px;">⚠️ まだ注文がない部署・担当（' . count( $unordered_departments ) . '）</p>';
+        echo '<ul style="list-style-type: disc; padding-left: 20px; margin-bottom: 20px;">';
+        foreach ( $unordered_departments as $dept ) {
+            echo '<li style="color: #d63638; font-size: 13px; margin-bottom: 4px;">' . esc_html( $dept ) . '</li>';
+        }
+        echo '</ul>';
+    } else {
+        echo '<p style="color: #00a32a; font-weight: bold; font-size: 14px; background: #ecf7ed; padding: 10px; border-left: 4px solid #00a32a;">🎉 すべての部署が今月注文済みです！</p>';
+    }
+
+    // （参考）注文が完了している部署を表示
+    echo '<details style="margin-top: 15px; border-top: 1px solid #eee; padding-top: 10px;">';
+    echo '<summary style="cursor: pointer; color: #646970; font-size: 12px;">注文済みの部署を表示する (' . count( $ordered_departments ) . ')</summary>';
+    if ( ! empty( $ordered_departments ) ) {
+        echo '<ul style="list-style-type: circle; padding-left: 20px; margin-top: 5px; color: #646970; font-size: 12px;">';
+        foreach ( $ordered_departments as $dept ) {
+            echo '<li>' . esc_html( $dept ) . '</li>';
+        }
+        echo '</ul>';
+    } else {
+        echo '<p style="font-size: 12px; color: #646970; margin-top: 5px;">まだどの部署も注文していません。</p>';
+    }
+    echo '</details>';
+    
+    echo '</div>';
+}
+}

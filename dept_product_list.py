@@ -8,14 +8,24 @@ from tkinter import filedialog, messagebox
 import openpyxl
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 
+import item_order
+
+# 部署別商品一覧のカテゴリー表示順（WordPressの商品カテゴリー名と同じ表記にする）
+# 2026-27冬：ナイスユニ（九州味市場のカタログ順）→ サロンドロワイヤル → 若竹会
+# 納品書（delivery_note.py）もこの順番を使う。ここに無いカテゴリーは最後に名前順で並ぶ
 CATEGORY_ORDER = [
+    # ナイスユニ（九州味市場）
+    '麺類',
+    '肉料理・惣菜',
+    'ご飯・ご飯の素',
+    '洋菓子・コーヒーギフト',
+    '和菓子・米菓',
+    '食品詰合せ・スープ',
+    'タオル',
+    # サロンドロワイヤル
+    'チョコレート',
+    # 若竹会
     '若竹会',
-    '味と暮らしの特選街',
-    'カレーフェスタ',
-    'お家で手軽に本格派カレー',
-    'まぜごはん・玄米ごはん',
-    'みそ汁・フリーズドライ',
-    '健康茶',
 ]
 UNCATEGORIZED = 'その他（未分類）'
 
@@ -124,6 +134,42 @@ def run() -> None:
                 messagebox.showerror('エラー', f'商品マスターCSV読み込みエラー:\n{e}')
                 return
 
+    # カテゴリーの中の並び順は注文書（テンプレート/発注書/）から読む。
+    # 部署別CSVには商品コードが無いので、同じフォルダの注文書用・納品書用CSVがあればコードも使って照合する
+    tmpl_order = item_order.load_template_order()
+    base_dir = os.path.dirname(csv_path)
+    code_sources = item_order.find_code_sources(base_dir)
+    if not code_sources:
+        answer = messagebox.askyesnocancel(
+            '注文書用CSVをダウンロードしてください',
+            '部署別CSVと同じフォルダに「注文書用CSV」がありません。\n'
+            '商品を注文書の順番どおりに並べるには、商品コードの入った注文書用CSVが必要です。\n\n'
+            'WordPressの「注文書用に出力」でダウンロードし、\n'
+            f'次のフォルダに保存してください：\n{base_dir}\n\n'
+            '［はい］ダウンロードした注文書用CSVを選ぶ\n'
+            '［いいえ］このまま作成する（一部の商品がカテゴリーの最後に並びます）\n'
+            '［キャンセル］作成をやめる',
+        )
+        if answer is None:
+            return
+        if answer:
+            picked = filedialog.askopenfilename(
+                title='注文書用CSVを選択してください',
+                filetypes=[('CSVファイル', '*.csv'), ('すべてのファイル', '*.*')],
+                initialdir=base_dir,
+            )
+            if not picked:
+                return
+            code_sources = [picked]
+    name_to_code = item_order.load_name_to_code_from_files(code_sources)
+    if code_sources and not name_to_code:
+        messagebox.showwarning(
+            '確認してください',
+            '選んだCSVから商品コードを読み取れませんでした。\n'
+            'WordPressの「注文書用に出力」でダウンロードしたCSVか確認してください。\n'
+            '（このまま作成します。一部の商品がカテゴリーの最後に並びます）',
+        )
+
     wb = openpyxl.Workbook()
     wb.remove(wb.active)
 
@@ -173,7 +219,12 @@ def run() -> None:
                 ws.row_dimensions[row].height = 22
                 row += 1
 
-            for name, qty in sorted(grouped[category]):
+            # カテゴリーの中は注文書の順番（注文書に無い商品は最後に商品名順）
+            items_sorted = sorted(
+                grouped[category],
+                key=lambda x: item_order.sort_key(tmpl_order, x[0], name_to_code.get(x[0], '')),
+            )
+            for name, qty in items_sorted:
                 c1 = ws.cell(row=row, column=1, value=name)
                 c1.border = border
                 c2 = ws.cell(row=row, column=2, value=qty)

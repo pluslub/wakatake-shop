@@ -285,15 +285,14 @@ def run() -> None:
         used |= used_keys
         done_templates.append(fname)
 
-    # 書き込み漏れチェック：カテゴリ名が注文書のファイル名に含まれる商品（例：若竹会）が
-    # 注文書のどこにも書き込まれていなければ警告する
+    # 書き込み漏れチェック：CSVの商品が注文書のどこにも書き込まれていなければ警告する
+    # （若竹会・サロンドロワイヤル・ナイスユニなど、カテゴリに関係なく全商品が対象）
     missing = []
     for name, code, category in csv_items:
-        if not category or not any(category in t for t in done_templates):
-            continue
         if ('code', code) in used or ('name', name) in used:
             continue
-        missing.append(f'・{name}（{category}）')
+        detail = '・'.join(x for x in (category, f'コード {code}' if code else '') if x)
+        missing.append(f'・{name}' + (f'（{detail}）' if detail else ''))
     if missing:
         warnings.append(
             '次の商品は注文書の中に同じ商品名が見つからず、個数を入力できませんでした。\n'

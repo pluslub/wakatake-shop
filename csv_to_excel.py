@@ -118,7 +118,7 @@ def create_excel(dept_data: OrderedDict, output_path: str) -> None:
 
 def run() -> None:
     csv_path = filedialog.askopenfilename(
-        title="CSVファイルを選択してください",
+        title="部署別CSVを選択してください",
         filetypes=[("CSVファイル", "*.csv"), ("すべてのファイル", "*.*")],
     )
     if not csv_path:

@@ -4,6 +4,7 @@ import csv_to_excel
 import delivery_note
 import order_form
 import dept_product_list
+import dept_amount_list
 
 BG = "#f5f5f5"
 ACCENT = "#2563eb"
@@ -17,7 +18,7 @@ CARD_BORDER = "#e2e8f0"
 TOOLS = [
     {
         "label": "部署金額まとめ表を作成",
-        "desc":  "CSVを読み込んで部署別Excelを生成します",
+        "desc":  "部署別CSVを読み込んで部署ごとの氏名・合計金額の表（集金用封筒など3シート）を生成します",
         "func":  csv_to_excel.run,
     },
     {
@@ -27,13 +28,18 @@ TOOLS = [
     },
     {
         "label": "注文書を作成",
-        "desc":  "納品書用CSVを読み込んで各注文書テンプレートに個数を自動入力します",
+        "desc":  "注文書用CSVを読み込んで各注文書テンプレートに個数を自動入力します",
         "func":  order_form.run,
     },
     {
         "label": "部署別商品一覧を作成",
         "desc":  "部署別CSVを読み込んで部署ごとのシートに商品・数量をまとめます",
         "func":  dept_product_list.run,
+    },
+    {
+        "label": "部署別 氏名・金額一覧を作成",
+        "desc":  "部署別CSVを読み込んで部署ごとの氏名と購入金額（小計・総合計付き）をまとめます",
+        "func":  dept_amount_list.run,
     },
     # ここに追加していく
 ]
