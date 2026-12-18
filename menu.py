@@ -5,6 +5,7 @@ import delivery_note
 import order_form
 import dept_product_list
 import dept_amount_list
+import product_dept_list
 
 BG = "#f5f5f5"
 ACCENT = "#2563eb"
@@ -35,6 +36,11 @@ TOOLS = [
         "label": "部署別商品一覧を作成",
         "desc":  "部署別CSVを読み込んで部署ごとのシートに商品・数量をまとめます",
         "func":  dept_product_list.run,
+    },
+    {
+        "label": "商品別 部署一覧を作成",
+        "desc":  "部署別CSVを読み込んで商品ごとにどの部署が何個注文したかをまとめます",
+        "func":  product_dept_list.run,
     },
     {
         "label": "部署別 氏名・金額一覧を作成",

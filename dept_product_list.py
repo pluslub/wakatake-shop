@@ -73,22 +73,17 @@ def parse_items(item_str: str) -> list:
     return result
 
 
-def run() -> None:
-    csv_path = filedialog.askopenfilename(
-        title='部署別CSVを選択してください',
-        filetypes=[('CSVファイル', '*.csv'), ('すべてのファイル', '*.*')],
-    )
-    if not csv_path:
-        return
-
-    dept_data = {}  # {部署名: {商品名: 数量}}
+def read_dept_csv(csv_path: str):
+    """部署別CSVを読み込み、(dept_data, name_to_category, use_categories) を返す。
+    dept_data = {部署名: {商品名: 数量}}。エラー・キャンセル時は None"""
+    dept_data = {}
     name_to_category = {}  # CSVに埋め込まれたカテゴリーから構築
 
     try:
         with open(csv_path, encoding='utf-8-sig', newline='') as f:
             reader = csv.DictReader(f)
             if reader.fieldnames:
-                reader.fieldnames = [k.lstrip('﻿').strip() for k in reader.fieldnames]
+                reader.fieldnames = [k.lstrip('\ufeff').strip() for k in reader.fieldnames]
             cols = set(reader.fieldnames or [])
             if '部署名' not in cols or '商品内容' not in cols:
                 messagebox.showerror(
@@ -96,7 +91,7 @@ def run() -> None:
                     '部署別CSVを選択してください。\n'
                     'WordPressの「部署別CSVをダウンロード」で出力したファイルを選択してください。'
                 )
-                return
+                return None
             for row in reader:
                 dept = row.get('部署名', '').strip()
                 item_str = row.get('商品内容', '').strip()
@@ -110,13 +105,12 @@ def run() -> None:
                         name_to_category[name] = category
     except Exception as e:
         messagebox.showerror('エラー', f'CSV読み込みエラー:\n{e}')
-        return
+        return None
 
     if not dept_data:
         messagebox.showerror('エラー', 'CSVにデータがありません')
-        return
+        return None
 
-    unmatched_names = set()
     use_categories = bool(name_to_category)
 
     # 旧形式CSV（カテゴリー未埋め込み）の場合は商品マスターCSVでの照合にフォールバック
@@ -132,11 +126,15 @@ def run() -> None:
                 use_categories = bool(name_to_category)
             except Exception as e:
                 messagebox.showerror('エラー', f'商品マスターCSV読み込みエラー:\n{e}')
-                return
+                return None
 
-    # カテゴリーの中の並び順は注文書（テンプレート/発注書/）から読む。
-    # 部署別CSVには商品コードが無いので、同じフォルダの注文書用・納品書用CSVがあればコードも使って照合する
-    tmpl_order = item_order.load_template_order()
+    return dept_data, name_to_category, use_categories
+
+
+def ask_name_to_code(csv_path: str):
+    """並び順のための {商品名: 商品コード} を作る。
+    部署別CSVには商品コードが無いので、同じフォルダの注文書用・納品書用CSVから読む。
+    無ければ通知を出す。キャンセル時は None"""
     base_dir = os.path.dirname(csv_path)
     code_sources = item_order.find_code_sources(base_dir)
     if not code_sources:
@@ -151,7 +149,7 @@ def run() -> None:
             '［キャンセル］作成をやめる',
         )
         if answer is None:
-            return
+            return None
         if answer:
             picked = filedialog.askopenfilename(
                 title='注文書用CSVを選択してください',
@@ -159,7 +157,7 @@ def run() -> None:
                 initialdir=base_dir,
             )
             if not picked:
-                return
+                return None
             code_sources = [picked]
     name_to_code = item_order.load_name_to_code_from_files(code_sources)
     if code_sources and not name_to_code:
@@ -169,6 +167,28 @@ def run() -> None:
             'WordPressの「注文書用に出力」でダウンロードしたCSVか確認してください。\n'
             '（このまま作成します。一部の商品がカテゴリーの最後に並びます）',
         )
+    return name_to_code
+
+
+def run() -> None:
+    csv_path = filedialog.askopenfilename(
+        title='部署別CSVを選択してください',
+        filetypes=[('CSVファイル', '*.csv'), ('すべてのファイル', '*.*')],
+    )
+    if not csv_path:
+        return
+
+    loaded = read_dept_csv(csv_path)
+    if loaded is None:
+        return
+    dept_data, name_to_category, use_categories = loaded
+    unmatched_names = set()
+
+    # カテゴリーの中の並び順は注文書（テンプレート/発注書/）から読む
+    tmpl_order = item_order.load_template_order()
+    name_to_code = ask_name_to_code(csv_path)
+    if name_to_code is None:
+        return
 
     wb = openpyxl.Workbook()
     wb.remove(wb.active)
